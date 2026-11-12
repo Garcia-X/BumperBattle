@@ -1098,6 +1098,46 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 934262012}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!54 &945851542 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 5360689482537477139, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+  m_PrefabInstance: {fileID: 3931674552228217970}
+  m_PrefabAsset: {fileID: 0}
+--- !u!153 &945851543 stripped
+ConfigurableJoint:
+  m_CorrespondingSourceObject: {fileID: 175509459302250752, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+  m_PrefabInstance: {fileID: 3931674552228217970}
+  m_PrefabAsset: {fileID: 0}
+--- !u!153 &1023215653 stripped
+ConfigurableJoint:
+  m_CorrespondingSourceObject: {fileID: 7191147170408064596, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+  m_PrefabInstance: {fileID: 3931674552228217970}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1144350383 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8547764760346263320, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+  m_PrefabInstance: {fileID: 3931674552228217970}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1144350386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1144350383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf9b9280efde62c41b84a99fcfbe93f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DriverEjectionController
+  carRigidbody: {fileID: 1988449002}
+  hipsRigidbody: {fileID: 945851542}
+  seatJoint: {fileID: 945851543}
+  leftHandJoint: {fileID: 1496540316}
+  rightHandJoint: {fileID: 1023215653}
+  forwardImpulse: 4
+  upwardImpulse: 5
+  inheritedVelocityMultiplier: 0
 --- !u!1 &1224496593
 GameObject:
   m_ObjectHideFlags: 0
@@ -1208,6 +1248,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1988448999}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!153 &1496540316 stripped
+ConfigurableJoint:
+  m_CorrespondingSourceObject: {fileID: 5534625354065666014, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+  m_PrefabInstance: {fileID: 3931674552228217970}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1631884005
 GameObject:
   m_ObjectHideFlags: 0
@@ -1516,7 +1561,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8547764760346263320, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1144350386}
   m_SourcePrefab: {fileID: 100100000, guid: b1468fca1bd779b40a2ef756d7a2ef07, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
