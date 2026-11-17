@@ -15,6 +15,9 @@ public class DriverEjectionController : MonoBehaviour
     [SerializeField] private ConfigurableJoint leftHandJoint;
     [SerializeField] private ConfigurableJoint rightHandJoint;
 
+    [Header("Manual Ejection")]
+    [SerializeField] private bool allowManualEjection = true;
+
     [Header("Ejection Settings")]
     [SerializeField] private float forwardImpulse = 4f;
     [SerializeField] private float upwardImpulse = 5f;
@@ -23,16 +26,17 @@ public class DriverEjectionController : MonoBehaviour
     private Rigidbody[] ragdollBodies;
     private bool isEjected = false;
 
+    public bool IsEjected => isEjected;
+
     private void Awake()
     {
-        // Find every Rigidbody belonging to the crash dummy.
+        // Collect the physics bodies belonging to this driver.
         ragdollBodies = GetComponentsInChildren<Rigidbody>();
     }
 
     private void Update()
     {
-        // Prevent the driver from being ejected more than once.
-        if (isEjected)
+        if (isEjected || !allowManualEjection)
             return;
 
         // Keyboard: K
@@ -40,7 +44,7 @@ public class DriverEjectionController : MonoBehaviour
             Keyboard.current != null &&
             Keyboard.current.kKey.wasPressedThisFrame;
 
-        // Controller: Y (Xbox) / Triangle (PlayStation)
+        // Controller: Y / Triangle
         bool gamepadEject =
             Gamepad.current != null &&
             Gamepad.current.buttonNorth.wasPressedThisFrame;
@@ -51,16 +55,41 @@ public class DriverEjectionController : MonoBehaviour
         }
     }
 
+    // Existing manual ejection method.
     public void EjectDriver()
+    {
+        if (carRigidbody == null)
+        {
+            Debug.LogError(
+                "Ejection failed: Car Rigidbody is missing.",
+                this
+            );
+            return;
+        }
+
+        Vector3 forwardDirection =
+            Vector3.ProjectOnPlane(
+                carRigidbody.transform.forward,
+                Vector3.up
+            );
+
+        if (forwardDirection.sqrMagnitude < 0.001f)
+            forwardDirection = Vector3.forward;
+
+        EjectDriverInDirection(forwardDirection);
+    }
+
+    // Called by the collision knockout detector.
+    public void EjectDriverInDirection(Vector3 direction)
     {
         if (isEjected)
             return;
 
-        // Make sure the important references exist.
         if (carRigidbody == null || hipsRigidbody == null)
         {
             Debug.LogError(
-                "Ejection failed: Car or Hips Rigidbody is missing."
+                "Ejection failed: Missing car or hips Rigidbody.",
+                this
             );
             return;
         }
@@ -68,39 +97,58 @@ public class DriverEjectionController : MonoBehaviour
         if (seatJoint == null)
         {
             Debug.LogError(
-                "Ejection failed: Seat Joint is missing."
+                "Ejection failed: Seat Joint is missing.",
+                this
             );
             return;
         }
 
+        // Prevent repeated ejections.
         isEjected = true;
 
-        // Calculate the car's velocity at the driver's position.
-        Vector3 carVelocity = carRigidbody.GetPointVelocity(
-            hipsRigidbody.worldCenterOfMass
-        );
+        // Capture the car's velocity before release.
+        Vector3 carVelocity =
+            carRigidbody.GetPointVelocity(
+                hipsRigidbody.worldCenterOfMass
+            );
 
-        // Release the hands from the steering wheel.
+        // Release vehicle attachments only.
+        // Internal ragdoll joints remain intact.
         ReleaseJoint(leftHandJoint);
         ReleaseJoint(rightHandJoint);
-
-        // Release the pelvis from the seat.
         ReleaseJoint(seatJoint);
 
-        // Calculate the launch velocity.
+        // Normalize the horizontal launch direction.
+        Vector3 horizontalDirection =
+            Vector3.ProjectOnPlane(direction, Vector3.up);
+
+        if (horizontalDirection.sqrMagnitude < 0.001f)
+        {
+            horizontalDirection =
+                Vector3.ProjectOnPlane(
+                    carRigidbody.transform.forward,
+                    Vector3.up
+                );
+        }
+
+        if (horizontalDirection.sqrMagnitude < 0.001f)
+            horizontalDirection = Vector3.forward;
+
+        horizontalDirection.Normalize();
+
+        // Combine directional movement with upward lift.
         Vector3 launchVelocity =
-            carRigidbody.transform.forward * forwardImpulse +
+            horizontalDirection * forwardImpulse +
             Vector3.up * upwardImpulse;
 
-        // Apply the launch to the entire ragdoll.
+        Vector3 inheritedVelocity =
+            carVelocity * inheritedVelocityMultiplier;
+
+        // Launch the entire ragdoll together.
         foreach (Rigidbody body in ragdollBodies)
         {
             if (body == null || body.isKinematic)
                 continue;
-
-            // Optionally inherit some of the vehicle's movement.
-            Vector3 inheritedVelocity =
-                carVelocity * inheritedVelocityMultiplier;
 
             body.AddForce(
                 launchVelocity + inheritedVelocity,
@@ -109,7 +157,10 @@ public class DriverEjectionController : MonoBehaviour
         }
 
         Debug.Log(
-            "BumperBattle: Driver ejected successfully!"
+            $"[BumperBattle] Driver ejected! " +
+            $"Direction: {horizontalDirection} | " +
+            $"Launch Velocity: {launchVelocity}",
+            this
         );
     }
 
@@ -117,6 +168,8 @@ public class DriverEjectionController : MonoBehaviour
     {
         if (joint != null)
         {
+            // Unity destroys the component at the end
+            // of the current frame.
             Destroy(joint);
         }
     }

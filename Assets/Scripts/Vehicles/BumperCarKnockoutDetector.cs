@@ -21,17 +21,23 @@ public class BumperCarKnockoutDetector : MonoBehaviour
     [SerializeField] private bool showCollisionLogs = true;
     [SerializeField] private float minimumLogSpeed = 0.5f;
 
+    [Header("Last Recorded Impact")]
+    [SerializeField] private float lastPeakSpeed;
+    [SerializeField] private float lastPeakImpulse;
+    [SerializeField] private float lastImpactDirectness;
+
     private Rigidbody carRigidbody;
 
     private class ContactData
     {
+        public float peakSpeed;
         public float strongestImpulse;
         public float speedAtStrongestImpulse;
         public float directnessAtStrongestImpulse;
-        public float peakSpeed;
 
-        public bool thisCarWasAttacker;
         public bool attackerDetermined;
+        public bool thisCarWasAttacker;
+        public bool knockoutProcessed;
     }
 
     private readonly Dictionary<Rigidbody, ContactData>
@@ -56,18 +62,17 @@ public class BumperCarKnockoutDetector : MonoBehaviour
     {
         Rigidbody otherBody = collision.rigidbody;
 
-        // Ignore collisions without another Rigidbody.
+        // Only process collisions with other bumper cars.
         if (otherBody == null || otherBody == carRigidbody)
             return;
 
-        // Only process collisions between bumper cars.
         BumperCarKnockoutDetector otherDetector =
             otherBody.GetComponent<BumperCarKnockoutDetector>();
 
         if (otherDetector == null)
             return;
 
-        // Create tracking data when contact begins.
+        // Find or create tracking data for this contact.
         if (!activeContacts.TryGetValue(
             otherBody, out ContactData data))
         {
@@ -100,61 +105,119 @@ public class BumperCarKnockoutDetector : MonoBehaviour
             );
         }
 
-        // Determine the attacker at the first valid contact.
+        // Determine which vehicle initiated the approach.
+        // This remains an experimental gameplay rule.
         if (!data.attackerDetermined &&
             collision.contactCount > 0)
         {
             Vector3 contactPoint =
                 collision.GetContact(0).point;
 
-            // Measure velocity at the actual contact point.
             Vector3 thisVelocity =
                 carRigidbody.GetPointVelocity(contactPoint);
 
             Vector3 otherVelocity =
                 otherBody.GetPointVelocity(contactPoint);
 
-            // Direction from this car toward the other car.
             Vector3 towardOther =
                 otherBody.worldCenterOfMass -
                 carRigidbody.worldCenterOfMass;
 
-            // Focus on horizontal vehicle movement.
             towardOther.y = 0f;
 
             if (towardOther.sqrMagnitude > 0.0001f)
             {
                 towardOther.Normalize();
 
-                // How quickly this car approaches the other.
                 float thisApproachSpeed =
                     Vector3.Dot(thisVelocity, towardOther);
 
-                // How quickly the other car approaches this one.
                 float otherApproachSpeed =
                     Vector3.Dot(otherVelocity, -towardOther);
 
-                // The car approaching more strongly is the attacker.
-                data.thisCarWasAttacker =
-                    thisApproachSpeed > otherApproachSpeed;
+                // Require a meaningful difference so that
+                // nearly equal approaches remain undetermined.
+                float difference =
+                    thisApproachSpeed - otherApproachSpeed;
 
-                data.attackerDetermined = true;
+                if (Mathf.Abs(difference) > 0.1f)
+                {
+                    data.thisCarWasAttacker = difference > 0f;
+                    data.attackerDetermined = true;
+                }
             }
         }
 
-        // Record the highest relative speed.
-        if (relativeSpeed > data.peakSpeed)
-        {
-            data.peakSpeed = relativeSpeed;
-        }
+        // Track the highest relative speed.
+        data.peakSpeed = Mathf.Max(
+            data.peakSpeed,
+            relativeSpeed
+        );
 
-        // Keep impact measurements from the same sample.
+        // Store speed and directness from the same
+        // physics sample as the strongest impulse.
         if (impulse > data.strongestImpulse)
         {
             data.strongestImpulse = impulse;
             data.speedAtStrongestImpulse = relativeSpeed;
             data.directnessAtStrongestImpulse = directness;
         }
+
+        lastPeakSpeed = data.peakSpeed;
+        lastPeakImpulse = data.strongestImpulse;
+        lastImpactDirectness =
+            data.directnessAtStrongestImpulse;
+
+        // Evaluate the current sample immediately.
+        bool sampleQualifies =
+            relativeSpeed >= minimumImpactSpeed &&
+            impulse >= minimumImpactImpulse &&
+            directness >= minimumDirectness;
+
+        // Only the victim can be ejected.
+        bool isVictim =
+            data.attackerDetermined &&
+            !data.thisCarWasAttacker;
+
+        if (!enableKnockouts ||
+            !sampleQualifies ||
+            !isVictim ||
+            data.knockoutProcessed ||
+            driverEjection == null ||
+            driverEjection.IsEjected)
+        {
+            return;
+        }
+
+        // Mark this contact before triggering ejection.
+        data.knockoutProcessed = true;
+
+        // Direction from the attacking car toward this car.
+        Vector3 launchDirection =
+            carRigidbody.worldCenterOfMass -
+            otherBody.worldCenterOfMass;
+
+        launchDirection.y = 0f;
+
+        if (launchDirection.sqrMagnitude < 0.001f)
+        {
+            launchDirection =
+                carRigidbody.transform.forward;
+        }
+
+        launchDirection.Normalize();
+
+        Debug.Log(
+            $"[BumperBattle] IMMEDIATE KNOCKOUT on {name}! " +
+            $"Speed: {relativeSpeed:F2} m/s | " +
+            $"Impulse: {impulse:F2} N*s | " +
+            $"Directness: {directness:F2}",
+            this
+        );
+
+        driverEjection.EjectDriverInDirection(
+            launchDirection
+        );
     }
 
     private void OnCollisionExit(Collision collision)
@@ -166,15 +229,15 @@ public class BumperCarKnockoutDetector : MonoBehaviour
 
         if (!activeContacts.TryGetValue(
             otherBody, out ContactData data))
+        {
             return;
+        }
 
-        // All thresholds must be met for a knockout.
         bool qualifiesForKnockout =
             data.speedAtStrongestImpulse >= minimumImpactSpeed &&
             data.strongestImpulse >= minimumImpactImpulse &&
             data.directnessAtStrongestImpulse >= minimumDirectness;
 
-        // Report the completed collision.
         if (showCollisionLogs &&
             data.peakSpeed >= minimumLogSpeed)
         {
@@ -184,7 +247,8 @@ public class BumperCarKnockoutDetector : MonoBehaviour
                     : "Undetermined";
 
             Debug.Log(
-                $"[BumperBattle] {name} vs {otherBody.name} | " +
+                $"[BumperBattle Collision] " +
+                $"{name} vs {otherBody.name} | " +
                 $"Peak Speed: {data.peakSpeed:F2} m/s | " +
                 $"Impact Speed: {data.speedAtStrongestImpulse:F2} m/s | " +
                 $"Impulse: {data.strongestImpulse:F2} N*s | " +
@@ -195,22 +259,6 @@ public class BumperCarKnockoutDetector : MonoBehaviour
             );
         }
 
-        // Only the defending vehicle ejects its driver.
-        if (enableKnockouts &&
-            qualifiesForKnockout &&
-            data.attackerDetermined &&
-            !data.thisCarWasAttacker &&
-            driverEjection != null)
-        {
-            Debug.Log(
-                $"[BumperBattle] Knockout triggered on {name}!",
-                this
-            );
-
-            driverEjection.EjectDriver();
-        }
-
-        // Clear this contact after the cars separate.
         activeContacts.Remove(otherBody);
     }
 
