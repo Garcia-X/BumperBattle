@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody))]
 public class BumperCarController : MonoBehaviour
@@ -32,57 +31,30 @@ public class BumperCarController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
-    private void Update()
+    // Input is supplied by BumperNetworkPlayer.
+    // Only the server should run vehicle physics.
+    public void SetInput(float throttle, float steering)
     {
-        ReadInput();
+        throttleInput = Mathf.Clamp(throttle, -1f, 1f);
+        steeringInput = Mathf.Clamp(steering, -1f, 1f);
     }
 
-    private void ReadInput()
+    public void ClearInput()
     {
-        float keyboardThrottle = 0f;
-        float keyboardSteering = 0f;
+        throttleInput = 0f;
+        steeringInput = 0f;
+    }
 
-        if (Keyboard.current != null)
-        {
-            if (Keyboard.current.wKey.isPressed)
-                keyboardThrottle += 1f;
-
-            if (Keyboard.current.sKey.isPressed)
-                keyboardThrottle -= 1f;
-
-            if (Keyboard.current.aKey.isPressed)
-                keyboardSteering -= 1f;
-
-            if (Keyboard.current.dKey.isPressed)
-                keyboardSteering += 1f;
-        }
-
-        float gamepadThrottle = 0f;
-        float gamepadSteering = 0f;
-
-        if (Gamepad.current != null)
-        {
-            gamepadThrottle =
-                Gamepad.current.rightTrigger.ReadValue() -
-                Gamepad.current.leftTrigger.ReadValue();
-
-            gamepadSteering =
-                Gamepad.current.leftStick.ReadValue().x;
-        }
-
-        throttleInput = Mathf.Abs(gamepadThrottle) >
-                        Mathf.Abs(keyboardThrottle)
-                        ? gamepadThrottle
-                        : keyboardThrottle;
-
-        steeringInput = Mathf.Abs(gamepadSteering) >
-                        Mathf.Abs(keyboardSteering)
-                        ? gamepadSteering
-                        : keyboardSteering;
+    private void OnDisable()
+    {
+        ClearInput();
     }
 
     private void FixedUpdate()
     {
+        if (rb.isKinematic)
+            return;
+
         CheckGround();
 
         if (!grounded)
@@ -172,7 +144,6 @@ public class BumperCarController : MonoBehaviour
         );
 
         float direction = forwardSpeed >= 0f ? 1f : -1f;
-
         float steeringStrength = Mathf.Clamp01(speed / 2f);
 
         float turnAmount =
