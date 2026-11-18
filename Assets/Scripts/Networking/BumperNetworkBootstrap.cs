@@ -9,13 +9,16 @@ using Unity.Multiplayer.PlayMode;
 
 public class BumperNetworkBootstrap : MonoBehaviour
 {
-    [Header("Local Network Testing")]
-    [SerializeField] private bool autoStart = true;
+    [Header("Connection Mode")]
+    [SerializeField] private bool useLocalAutoStart = true;
+
+    [Header("Local Testing")]
     [SerializeField] private float clientStartDelay = 1.5f;
 
     private IEnumerator Start()
     {
-        if (!autoStart)
+        // Relay mode starts through the online menu.
+        if (!useLocalAutoStart)
             yield break;
 
         NetworkManager manager = NetworkManager.Singleton;
@@ -23,38 +26,29 @@ public class BumperNetworkBootstrap : MonoBehaviour
         if (manager == null)
         {
             Debug.LogError(
-                "[BumperBattle] NetworkManager not found.",
+                "[BumperBattle] NetworkManager missing.",
                 this
             );
             yield break;
         }
 
-        // Never start a second network session.
         if (manager.IsListening)
             yield break;
 
 #if UNITY_EDITOR
-        // The main Editor is the host.
-        // Multiplayer Play Mode virtual players are clients.
         if (CurrentPlayer.IsMainEditor)
         {
-            Debug.Log(
-                "[BumperBattle] Starting HOST...",
-                this
-            );
-
             bool started = manager.StartHost();
 
             Debug.Log(
                 started
-                    ? "[BumperBattle] HOST started."
-                    : "[BumperBattle] HOST failed to start.",
+                    ? "[BumperBattle] Local HOST started."
+                    : "[BumperBattle] Local HOST failed.",
                 this
             );
         }
         else
         {
-            // Give the host time to begin listening.
             yield return new WaitForSecondsRealtime(
                 Mathf.Max(0f, clientStartDelay)
             );
@@ -62,30 +56,19 @@ public class BumperNetworkBootstrap : MonoBehaviour
             if (manager == null || manager.IsListening)
                 yield break;
 
-            Debug.Log(
-                "[BumperBattle] Starting CLIENT...",
-                this
-            );
-
             bool started = manager.StartClient();
 
             Debug.Log(
                 started
-                    ? "[BumperBattle] CLIENT startup requested."
-                    : "[BumperBattle] CLIENT failed to start.",
+                    ? "[BumperBattle] Local CLIENT started."
+                    : "[BumperBattle] Local CLIENT failed.",
                 this
             );
         }
 #else
-        // Temporary behavior for standalone local tests.
-        bool started = manager.StartHost();
-
-        Debug.Log(
-            started
-                ? "[BumperBattle] Standalone HOST started."
-                : "[BumperBattle] Standalone HOST failed.",
-            this
-        );
+        // Standalone builds use the online menu.
+        // No automatic host or client startup.
+        yield break;
 #endif
     }
 }
