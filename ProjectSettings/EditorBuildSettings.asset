@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/BumperBattle_NetworkTest.unity
     guid: 05a7f05dc21527f4fa321f99d19578e5
+  - enabled: 1
+    path: Assets/Scenes/BumperBattle_RagdollSyncTest.unity
+    guid: 0b9fb8ef68a03454f9acbfe9540f90d2
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

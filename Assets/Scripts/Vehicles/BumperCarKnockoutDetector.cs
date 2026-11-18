@@ -1,13 +1,13 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 
 [RequireComponent(typeof(Rigidbody))]
 public class BumperCarKnockoutDetector : MonoBehaviour
 {
     [Header("Knockout Settings")]
-    [SerializeField] private bool enableKnockouts = false;
-
+    [SerializeField] private bool enableKnockouts = true;
     [SerializeField] private float minimumImpactSpeed = 4f;
     [SerializeField] private float minimumImpactImpulse = 450f;
 
@@ -27,6 +27,7 @@ public class BumperCarKnockoutDetector : MonoBehaviour
     [SerializeField] private float lastImpactDirectness;
 
     private Rigidbody carRigidbody;
+    private BumperNetworkPlayer networkPlayer;
 
     private class ContactData
     {
@@ -46,6 +47,9 @@ public class BumperCarKnockoutDetector : MonoBehaviour
     private void Awake()
     {
         carRigidbody = GetComponent<Rigidbody>();
+
+        networkPlayer =
+            GetComponentInParent<BumperNetworkPlayer>();
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -60,9 +64,22 @@ public class BumperCarKnockoutDetector : MonoBehaviour
 
     private void RecordCollision(Collision collision)
     {
+        // Networked collision decisions belong to the host.
+        if (networkPlayer != null)
+        {
+            if (!networkPlayer.IsSpawned ||
+                !networkPlayer.IsServer)
+                return;
+        }
+        else if (NetworkManager.Singleton != null &&
+                 NetworkManager.Singleton.IsListening &&
+                 !NetworkManager.Singleton.IsServer)
+        {
+            return;
+        }
+
         Rigidbody otherBody = collision.rigidbody;
 
-        // Only process collisions with other bumper cars.
         if (otherBody == null || otherBody == carRigidbody)
             return;
 
@@ -72,7 +89,6 @@ public class BumperCarKnockoutDetector : MonoBehaviour
         if (otherDetector == null)
             return;
 
-        // Find or create tracking data for this contact.
         if (!activeContacts.TryGetValue(
             otherBody, out ContactData data))
         {
@@ -94,19 +110,14 @@ public class BumperCarKnockoutDetector : MonoBehaviour
             Vector3 relativeDirection =
                 collision.relativeVelocity.normalized;
 
-            Vector3 contactNormal =
+            Vector3 normal =
                 collision.GetContact(0).normal;
 
             directness = Mathf.Abs(
-                Vector3.Dot(
-                    relativeDirection,
-                    contactNormal
-                )
+                Vector3.Dot(relativeDirection, normal)
             );
         }
 
-        // Determine which vehicle initiated the approach.
-        // This remains an experimental gameplay rule.
         if (!data.attackerDetermined &&
             collision.contactCount > 0)
         {
@@ -129,33 +140,30 @@ public class BumperCarKnockoutDetector : MonoBehaviour
             {
                 towardOther.Normalize();
 
-                float thisApproachSpeed =
+                float thisApproach =
                     Vector3.Dot(thisVelocity, towardOther);
 
-                float otherApproachSpeed =
+                float otherApproach =
                     Vector3.Dot(otherVelocity, -towardOther);
 
-                // Require a meaningful difference so that
-                // nearly equal approaches remain undetermined.
                 float difference =
-                    thisApproachSpeed - otherApproachSpeed;
+                    thisApproach - otherApproach;
 
                 if (Mathf.Abs(difference) > 0.1f)
                 {
-                    data.thisCarWasAttacker = difference > 0f;
+                    data.thisCarWasAttacker =
+                        difference > 0f;
+
                     data.attackerDetermined = true;
                 }
             }
         }
 
-        // Track the highest relative speed.
         data.peakSpeed = Mathf.Max(
             data.peakSpeed,
             relativeSpeed
         );
 
-        // Store speed and directness from the same
-        // physics sample as the strongest impulse.
         if (impulse > data.strongestImpulse)
         {
             data.strongestImpulse = impulse;
@@ -168,19 +176,17 @@ public class BumperCarKnockoutDetector : MonoBehaviour
         lastImpactDirectness =
             data.directnessAtStrongestImpulse;
 
-        // Evaluate the current sample immediately.
-        bool sampleQualifies =
+        bool qualifies =
             relativeSpeed >= minimumImpactSpeed &&
             impulse >= minimumImpactImpulse &&
             directness >= minimumDirectness;
 
-        // Only the victim can be ejected.
         bool isVictim =
             data.attackerDetermined &&
             !data.thisCarWasAttacker;
 
         if (!enableKnockouts ||
-            !sampleQualifies ||
+            !qualifies ||
             !isVictim ||
             data.knockoutProcessed ||
             driverEjection == null ||
@@ -189,10 +195,6 @@ public class BumperCarKnockoutDetector : MonoBehaviour
             return;
         }
 
-        // Mark this contact before triggering ejection.
-        data.knockoutProcessed = true;
-
-        // Direction from the attacking car toward this car.
         Vector3 launchDirection =
             carRigidbody.worldCenterOfMass -
             otherBody.worldCenterOfMass;
@@ -200,24 +202,34 @@ public class BumperCarKnockoutDetector : MonoBehaviour
         launchDirection.y = 0f;
 
         if (launchDirection.sqrMagnitude < 0.001f)
-        {
-            launchDirection =
-                carRigidbody.transform.forward;
-        }
+            launchDirection = carRigidbody.transform.forward;
 
         launchDirection.Normalize();
 
+        data.knockoutProcessed = true;
+
         Debug.Log(
-            $"[BumperBattle] IMMEDIATE KNOCKOUT on {name}! " +
-            $"Speed: {relativeSpeed:F2} m/s | " +
-            $"Impulse: {impulse:F2} N*s | " +
+            $"[BumperBattle] SERVER KNOCKOUT | " +
+            $"Victim: {name} | " +
+            $"Speed: {relativeSpeed:F2} | " +
+            $"Impulse: {impulse:F2} | " +
             $"Directness: {directness:F2}",
             this
         );
 
-        driverEjection.EjectDriverInDirection(
-            launchDirection
-        );
+        if (networkPlayer != null)
+        {
+            networkPlayer.TriggerNetworkKnockout(
+                launchDirection
+            );
+        }
+        else
+        {
+            // Preserve offline knockout functionality.
+            driverEjection.EjectDriverInDirection(
+                launchDirection
+            );
+        }
     }
 
     private void OnCollisionExit(Collision collision)
@@ -229,32 +241,18 @@ public class BumperCarKnockoutDetector : MonoBehaviour
 
         if (!activeContacts.TryGetValue(
             otherBody, out ContactData data))
-        {
             return;
-        }
-
-        bool qualifiesForKnockout =
-            data.speedAtStrongestImpulse >= minimumImpactSpeed &&
-            data.strongestImpulse >= minimumImpactImpulse &&
-            data.directnessAtStrongestImpulse >= minimumDirectness;
 
         if (showCollisionLogs &&
             data.peakSpeed >= minimumLogSpeed)
         {
-            string attackerStatus =
-                data.attackerDetermined
-                    ? data.thisCarWasAttacker.ToString()
-                    : "Undetermined";
-
             Debug.Log(
                 $"[BumperBattle Collision] " +
                 $"{name} vs {otherBody.name} | " +
-                $"Peak Speed: {data.peakSpeed:F2} m/s | " +
-                $"Impact Speed: {data.speedAtStrongestImpulse:F2} m/s | " +
-                $"Impulse: {data.strongestImpulse:F2} N*s | " +
-                $"Directness: {data.directnessAtStrongestImpulse:F2} | " +
-                $"Attacker: {attackerStatus} | " +
-                $"KO Qualified: {qualifiesForKnockout}",
+                $"Peak Speed: {data.peakSpeed:F2} | " +
+                $"Impulse: {data.strongestImpulse:F2} | " +
+                $"Directness: " +
+                $"{data.directnessAtStrongestImpulse:F2}",
                 this
             );
         }

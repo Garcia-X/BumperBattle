@@ -4827,6 +4827,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   carController: {fileID: 1893578959475897171}
   cameraSpawner: {fileID: 0}
+  driverEjection: {fileID: 0}
   hostSpawnPosition: {x: -4, y: 1, z: 0}
   clientSpawnPosition: {x: 4, y: 1, z: 0}
   showInputLogs: 0
@@ -7071,7 +7072,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7857550974331327106}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf9b9280efde62c41b84a99fcfbe93f5, type: 3}
   m_Name: 

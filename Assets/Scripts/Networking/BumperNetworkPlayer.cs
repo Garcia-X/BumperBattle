@@ -9,6 +9,9 @@ public class BumperNetworkPlayer : NetworkBehaviour
     [SerializeField] private BumperCarController carController;
     [SerializeField] private BumperCarCameraSpawner cameraSpawner;
 
+    [Header("Driver References")]
+    [SerializeField] private DriverEjectionController driverEjection;
+
     [Header("Spawn Positions")]
     [SerializeField] private Vector3 hostSpawnPosition =
         new Vector3(-4f, 1f, 0f);
@@ -25,6 +28,21 @@ public class BumperNetworkPlayer : NetworkBehaviour
 
     private const float InputLogInterval = 0.5f;
 
+    // The server owns the knockout state.
+    private readonly NetworkVariable<bool> isKnockedOut =
+        new NetworkVariable<bool>(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+    private readonly NetworkVariable<Vector3> knockoutDirection =
+        new NetworkVariable<Vector3>(
+            Vector3.forward,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
     private void Awake()
     {
         if (carController == null)
@@ -38,20 +56,32 @@ public class BumperNetworkPlayer : NetworkBehaviour
             cameraSpawner =
                 GetComponentInChildren<BumperCarCameraSpawner>(true);
         }
+
+        if (driverEjection == null)
+        {
+            driverEjection =
+                GetComponentInChildren<DriverEjectionController>(true);
+        }
     }
 
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
 
-        // The server controls vehicle physics.
+        // Disable local manual ejection on networked players.
+        if (driverEjection != null)
+        {
+            driverEjection.SetManualEjectionEnabled(false);
+        }
+
+        // Only the server simulates vehicle driving.
         if (carController != null)
         {
             carController.enabled = IsServer;
             carController.ClearInput();
         }
 
-        // Only the server chooses spawn positions.
+        // Server selects the initial spawn position.
         if (IsServer)
         {
             Vector3 spawnPosition =
@@ -62,7 +92,7 @@ public class BumperNetworkPlayer : NetworkBehaviour
             transform.position = spawnPosition;
         }
 
-        // Only the local owner creates a camera.
+        // Only the owner creates a local camera.
         if (IsOwner)
         {
             if (cameraSpawner != null)
@@ -78,9 +108,16 @@ public class BumperNetworkPlayer : NetworkBehaviour
             }
         }
 
+        // Handle a player object that is already knocked out
+        // when this instance receives its initial state.
+        if (isKnockedOut.Value)
+        {
+            ApplyLocalKnockout(knockoutDirection.Value);
+        }
+
         Debug.Log(
             $"[BumperBattle Network] Player spawned | " +
-            $"Owner ID: {OwnerClientId} | " +
+            $"Owner: {OwnerClientId} | " +
             $"IsOwner: {IsOwner} | " +
             $"IsServer: {IsServer}",
             this
@@ -94,14 +131,12 @@ public class BumperNetworkPlayer : NetworkBehaviour
 
         ReadLocalInput();
 
-        // The host can apply its own input directly.
         if (IsServer)
         {
             ApplyServerInput(throttleInput, steeringInput);
         }
         else
         {
-            // Remote owners send input to the host.
             SubmitInputRpc(throttleInput, steeringInput);
         }
 
@@ -172,8 +207,6 @@ public class BumperNetworkPlayer : NetworkBehaviour
         float steering,
         RpcParams rpcParams = default)
     {
-        // Reject input from clients that do not own
-        // this network player object.
         if (rpcParams.Receive.SenderClientId != OwnerClientId)
             return;
 
@@ -188,6 +221,87 @@ public class BumperNetworkPlayer : NetworkBehaviour
             return;
 
         carController.SetInput(throttle, steering);
+    }
+
+    // Called only by the authoritative collision detector.
+    public void TriggerNetworkKnockout(Vector3 direction)
+    {
+        if (!IsSpawned || !IsServer)
+            return;
+
+        if (isKnockedOut.Value)
+            return;
+
+        if (driverEjection == null)
+        {
+            Debug.LogError(
+                "[BumperBattle] Missing driver ejection controller.",
+                this
+            );
+            return;
+        }
+
+        Vector3 flatDirection =
+            Vector3.ProjectOnPlane(direction, Vector3.up);
+
+        if (flatDirection.sqrMagnitude < 0.001f)
+        {
+            flatDirection = transform.forward;
+            flatDirection.y = 0f;
+        }
+
+        if (flatDirection.sqrMagnitude < 0.001f)
+            flatDirection = Vector3.forward;
+
+        flatDirection.Normalize();
+
+        // Store authoritative state for future observers.
+        knockoutDirection.Value = flatDirection;
+        isKnockedOut.Value = true;
+
+        // Eject on the host.
+        ApplyLocalKnockout(flatDirection);
+
+        // Tell connected clients to eject their copies.
+        ReceiveKnockoutRpc(flatDirection);
+
+        Debug.Log(
+            $"[BumperBattle Network] Knockout synchronized | " +
+            $"Victim Owner: {OwnerClientId}",
+            this
+        );
+    }
+
+    [Rpc(SendTo.NotServer)]
+    private void ReceiveKnockoutRpc(Vector3 direction)
+    {
+        ApplyLocalKnockout(direction);
+    }
+
+    private void ApplyLocalKnockout(Vector3 direction)
+    {
+        if (driverEjection == null)
+            return;
+
+        if (driverEjection.IsEjected)
+            return;
+
+        // The client needs dynamic bodies to display
+        // a local visual ragdoll response.
+        // The host remains authoritative for gameplay.
+        if (!IsServer)
+        {
+            Rigidbody[] bodies =
+                driverEjection.GetComponentsInChildren<Rigidbody>();
+
+            foreach (Rigidbody body in bodies)
+            {
+                if (body != null)
+                    body.isKinematic = false;
+            }
+        }
+
+        driverEjection.EjectDriverInDirection(direction);
     }
 
     public override void OnNetworkDespawn()
