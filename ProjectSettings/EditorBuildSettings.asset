@@ -14,5 +14,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/BumperBattle_RagdollSyncTest.unity
     guid: 0b9fb8ef68a03454f9acbfe9540f90d2
+  - enabled: 1
+    path: Assets/Scenes/BumperBattle_DynamicSpawnTest.unity
+    guid: c47d012a209d56f499a0cd0d3695c54e
+  - enabled: 1
+    path: Assets/Scenes/BumperBattle_DynamicSpawnIntegrationTest.unity
+    guid: fdf30be3865d6a847b09aa48d044a686
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

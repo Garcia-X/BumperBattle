@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 59784526}
   - component: {fileID: 59784525}
   - component: {fileID: 59784524}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Wall_South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -231,6 +231,93 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 59784522}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &117372694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 117372696}
+  - component: {fileID: 117372695}
+  - component: {fileID: 117372697}
+  m_Layer: 0
+  m_Name: Arena_PlayableZone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &117372695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117372694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72be247dbeaae884c84f4ef726fe5bb8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BumperArenaBounds
+  playableSize: {x: 30, y: 30}
+  boundaryPadding: 2
+  showBounds: 1
+  boundsColor: {r: 0, g: 1, b: 0, a: 1}
+--- !u!4 &117372696
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117372694}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.18, y: 0.66, z: -0.57}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &117372697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117372694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4828b82f7b59d3e47a581bfc20120c3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BumperDynamicSpawnManager
+  arenaBounds: {fileID: 117372695}
+  candidateAttempts: 60
+  topCandidateCount: 5
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 128
+  raycastStartHeight: 15
+  raycastDistance: 40
+  minimumGroundNormal: 0.85
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 768
+  vehicleHalfExtents: {x: 1.5, y: 1.2, z: 1.8}
+  clearanceCenterHeight: 1.2
+  vehicleSpawnHeight: 0.5
+  minimumPlayerDistance: 5
+  enableVelocityPrediction: 0
+  predictionTime: 1.5
+  predictedPathClearance: 4
+  predictionVelocityThreshold: 0.5
+  distanceScoreWeight: 0.45
+  predictionScoreWeight: 0.3
+  boundaryScoreWeight: 0.15
+  randomScoreWeight: 0.1
+  showDebugGizmos: 1
+  showSpawnLogs: 1
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -540,7 +627,7 @@ GameObject:
   - component: {fileID: 463645683}
   - component: {fileID: 463645682}
   - component: {fileID: 463645681}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Wall_East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -794,7 +881,7 @@ GameObject:
   - component: {fileID: 721867369}
   - component: {fileID: 721867368}
   - component: {fileID: 721867367}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Arena_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -955,7 +1042,7 @@ GameObject:
   - component: {fileID: 934262016}
   - component: {fileID: 934262015}
   - component: {fileID: 934262014}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Wall_West
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1128,7 +1215,7 @@ GameObject:
   - component: {fileID: 1631884009}
   - component: {fileID: 1631884008}
   - component: {fileID: 1631884007}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Wall_North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1285,3 +1372,4 @@ SceneRoots:
   - {fileID: 564788943}
   - {fileID: 1854901889}
   - {fileID: 1060452485}
+  - {fileID: 117372696}
