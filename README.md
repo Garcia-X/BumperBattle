@@ -1,88 +1,138 @@
 # BumperBattle
 
-## Developer
+**A 3D Multiplayer Bumper Car Battle Game**
 
-**Xavier Garcia**  
-Solo Developer
+**Developer:** Xavier Garcia  
+**Engine:** Unity 6  
+**Language:** C#  
+**Project Status:** Active Development
 
-BumperBattle is currently being developed by one person rather than a traditional development group. All current development, testing, and project management are handled by Xavier Garcia.
+---
 
-## Game Description
+## 1. Project Overview
 
-BumperBattle is a 3D multiplayer bumper car game being developed in Unity 6. Players drive bumper cars around an arena and try to knock opposing drivers out of their vehicles.
+BumperBattle is a 3D multiplayer bumper car game where players compete in an arena and attempt to knock opposing drivers out of their vehicles.
 
-The game focuses on physics-based collisions, ragdoll characters, and competitive multiplayer gameplay. The goal is to create a fun arcade-style experience where players can compete in different arenas, customize their characters, and play multiple game modes.
+The game combines arcade-style driving with physics-based collisions and ragdoll characters. Players control bumper cars, crash into opponents, and try to survive or earn points through successful knockouts.
 
-The current target is to support 2–8 players in online matches.
+The current development goal is to create an online multiplayer game supporting **2–8 players**, with multiple arenas, customizable characters, different game modes, and configurable match rules.
 
-## Current Development Progress
-
-The project currently includes:
-
-- Physics-based bumper car driving with acceleration, braking, reversing, and steering.
-- Crash-test dummy drivers with ragdoll physics.
-- Collision detection that determines when a driver is knocked out.
-- Directional driver ejection during collisions.
-- Online multiplayer using Unity Relay and join codes.
-- Networked player spawning, independent vehicle controls, and player-specific cameras.
-- Knockout events synchronized between players.
-- A dynamic spawn-location system that checks arena boundaries, obstacles, and nearby vehicles.
-
-The current prototype has been successfully tested with two players. Support for larger matches is still being developed.
-
-## Planned Game Modes
-
-### Last Driver Standing
-
-Players start with five lives and lose one each time they are knocked out. Players continue respawning until only one remains.
-
-### Knockout Frenzy
-
-Players compete in a five-minute match to earn as many knockouts as possible. The player with the highest score wins.
-
-Both game modes are planned features and are not yet fully implemented.
-
-## Development Responsibilities
+## 2. Developer and Responsibilities
 
 **Xavier Garcia - Solo Developer**
 
-- **Programming:** Vehicle controls, collision detection, ragdoll physics, knockouts, and multiplayer systems.
-- **Game Design:** Gameplay mechanics, game modes, scoring, respawning, and balancing.
-- **Level Design:** Arena layouts, playable boundaries, and obstacle placement.
-- **Character Systems:** Crash-test dummy physics, driver attachments, and planned customization.
-- **Networking:** Player ownership, synchronized vehicle movement, Unity Relay, and online connections.
-- **Testing and Debugging:** Gameplay testing, physics adjustments, multiplayer validation, and bug fixing.
-- **Project Management:** GitHub repository maintenance, version control, and development planning.
+BumperBattle is currently being developed as an individual project. All programming, testing, design, and project management are handled by Xavier Garcia.
 
-## Development Tools
+### Development Responsibilities
 
-- Unity 6
-- C#
-- Netcode for GameObjects
-- Unity Transport
-- Unity Relay
-- Git and GitHub
+- **Gameplay Programming:** Vehicle movement, acceleration, braking, steering, and collision detection.
+- **Physics Systems:** Crash-test dummy ragdolls, driver attachments, vehicle stability, and knockout physics.
+- **Multiplayer Networking:** Network player spawning, player ownership, synchronized movement, Unity Relay, and online connections.
+- **Game Design:** Game modes, match rules, scoring, respawning, and victory conditions.
+- **Level Design:** Arena layouts, playable boundaries, obstacles, and dynamic spawning.
+- **Character Customization:** Planning cosmetic options, including hats and other accessories.
+- **Testing and Debugging:** Testing vehicle behavior, collision physics, multiplayer connections, and gameplay stability.
+- **Version Control:** Maintaining the GitHub repository, commits, and project documentation.
 
-## Current Gameplay Demonstration
+## 3. Current Development Progress
 
-Gameplay can currently be demonstrated directly in Unity.
+### Vehicle Physics and Controls
+- Implemented bumper car acceleration, braking, reversing, and steering.
+- Added vehicle stability and handling adjustments.
+- Created reusable bumper car prefabs.
 
-The prototype supports two players connecting to the same match, independently driving bumper cars, and knocking opposing drivers out through collisions.
+### Crash Dummy and Knockout System
+- Created physics-based crash-test dummy drivers.
+- Attached drivers to their seats and steering wheels using physics joints.
+- Implemented collision-based knockouts.
+- Added directional ejection and ragdoll movement.
 
-**Gameplay Video:** [Add video link if available]
+### Multiplayer Networking
+- Implemented multiplayer using Unity Netcode for GameObjects.
+- Added independent player controls and player-specific cameras.
+- Synchronized bumper car movement across connected players.
+- Implemented synchronized knockout events.
+- Added online hosting and joining through Unity Relay using join codes.
 
-## Future Development Goals
+### Arena and Spawning
+- Created a test arena for gameplay development.
+- Implemented playable-zone boundaries.
+- Developed dynamic spawn-location calculations.
+- Added obstacle clearance, ground detection, and player separation checks.
+- Added predictive spawn safety calculations based on moving vehicles.
 
-- Complete dynamic spawning for 2–8 players.
-- Implement match scoring, respawning, and victory conditions.
-- Create additional arenas with different layouts and obstacles.
-- Develop a dedicated main menu and multiplayer lobby.
-- Add configurable match rules and map selection.
-- Implement character customization, including hats and cosmetics.
-- Improve visual presentation, sound effects, and gameplay polish.
+The current multiplayer prototype has been successfully tested with two players. Support for larger matches is still in development.
 
-## Current Project Status
+## 4. Gameplay Demonstration
 
-BumperBattle is an active work-in-progress. The core driving, physics, and two-player online multiplayer systems are functional.
+The following video demonstrates BumperBattle's current gameplay development.
 
-Current development is focused on expanding the match system, improving spawn safety, and preparing the game for matches with up to eight players.
+**[Watch BumperBattle Gameplay Demo on YouTube](https://youtu.be/Zxj7R15f2O4)**
+
+The video provides a look at the project's current prototype and gameplay mechanics.
+
+## 5. Planned Game Modes
+
+### Last Driver Standing
+
+Players begin with **5 lives** and attempt to eliminate opponents by knocking their drivers out of their bumper cars.
+
+Players lose a life when knocked out and respawn if they have lives remaining. The last surviving player wins.
+
+### Knockout Frenzy
+
+Players compete in a **5-minute match** to earn the highest number of knockouts.
+
+Players respawn after being eliminated and continue competing until the match ends.
+
+### Planned Match Settings
+
+| Setting | Current Target |
+|---|---|
+| Player Count | 2–8 |
+| Last Driver Standing Lives | 5 |
+| Knockout Frenzy Duration | 5 minutes |
+| Respawn Delay | 5 seconds |
+| Respawn Protection | 3 seconds |
+| Tied Matches | Overtime |
+| Double Knockouts | Allowed |
+
+These rules are development targets. The complete scoring, respawning, and victory systems are still being implemented.
+
+## 6. Future Development Goals
+
+- Complete the match management, scoring, respawning, and victory systems.
+- Expand multiplayer testing and support to eight players.
+- Develop additional arenas with different obstacles and layouts.
+- Implement a dedicated main menu and multiplayer lobby.
+- Allow hosts to select maps, game modes, and match rules.
+- Add character customization, including hats and cosmetics.
+- Improve character animations, visual effects, sound, and gameplay presentation.
+- Continue multiplayer performance testing and physics optimization.
+
+## 7. Development Tools and Technologies
+
+| Tool | Purpose |
+|---|---|
+| Unity 6 | Game development engine |
+| C# | Gameplay and networking programming |
+| Netcode for GameObjects | Multiplayer object synchronization |
+| Unity Transport | Network communication |
+| Unity Relay | Online connections and join codes |
+| Cinemachine | Player-following cameras |
+| Git and GitHub | Version control and project management |
+
+## 8. Current Project Status
+
+BumperBattle is an active work-in-progress.
+
+The core vehicle physics, crash-test dummy knockouts, and two-player online multiplayer functionality are operational.
+
+Current development is focused on dynamic spawn safety, match rules, scoring, and preparing the game for larger multiplayer matches.
+
+The long-term goal is to create a complete multiplayer bumper car game with competitive game modes, multiple arenas, character customization, and a polished user interface.
+
+---
+
+**Developed by Xavier Garcia**  
+*3D Game Development Project*
