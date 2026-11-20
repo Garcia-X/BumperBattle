@@ -67,7 +67,7 @@ The current multiplayer prototype has been successfully tested with two players.
 
 The following video demonstrates BumperBattle's current gameplay development.
 
-**[Watch BumperBattle Gameplay Demo on YouTube](https://youtu.be/Zxj7R15f2O4)**
+**[Watch BumperBattle Gameplay Demo on YouTube](https://youtu.be/VL59uRqP9E0?is=24jUCD3cV8D17Tny)**
 
 The video provides a look at the project's current prototype and gameplay mechanics.
 
